@@ -1,0 +1,91 @@
+{
+  "date_format": "%d-%m-%Y",
+  "include_header": false,
+  "confirm_before_export": true,
+  "columns": [
+    {
+      "source": "vch_series",
+      "header": "VCH_SERIES",
+      "enabled": true,
+      "default": ""
+    },
+    {
+      "source": "date",
+      "header": "VCH/BILL_DATE",
+      "enabled": true,
+      "default": ""
+    },
+    {
+      "source": "vch_no",
+      "header": "VCH/BILL_NO",
+      "enabled": false,
+      "default": ""
+    },
+    {
+      "source": "gst_nature",
+      "header": "GST_NATURE",
+      "enabled": true,
+      "default": "Not Applicable"
+    },
+    {
+      "source": "curr_conversion_rate",
+      "header": "CURR_CONVERSION_RATE",
+      "enabled": false,
+      "default": "1"
+    },
+    {
+      "source": "acc_name",
+      "header": "ACC_NAME",
+      "enabled": true,
+      "default": ""
+    },
+    {
+      "source": "amount_dr",
+      "header": "AMOUNT_DR",
+      "enabled": true,
+      "default": ""
+    },
+    {
+      "source": "amount_cr",
+      "header": "AMOUNT_CR",
+      "enabled": true,
+      "default": ""
+    },
+    {
+      "source": "amount_dr_main_curr",
+      "header": "AMOUNT_DR_MAIN_CURR",
+      "enabled": false,
+      "default": ""
+    },
+    {
+      "source": "long_narration",
+      "header": "LONG_NARRATION",
+      "enabled": true,
+      "default": ""
+    },
+    {
+      "source": "amount_cr_main_curr",
+      "header": "AMOUNT_CR_MAIN_CURR",
+      "enabled": false,
+      "default": ""
+    },
+    {
+      "source": "narration",
+      "header": "SHORT_NARRATION",
+      "enabled": false,
+      "default": ""
+    },
+    {
+      "source": "currency",
+      "header": "CURRENCY",
+      "enabled": false,
+      "default": "Rs."
+    },
+    {
+      "source": "instrument_no",
+      "header": "INSTRUMENT_NO",
+      "enabled": false,
+      "default": ""
+    }
+  ]
+}

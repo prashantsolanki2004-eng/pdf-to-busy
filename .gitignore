@@ -1,0 +1,45 @@
+# Client / company data (NEVER commit)
+companies.json
+companies.json.bak
+companies.json.tmp
+name_aliases.json
+name_aliases.json.bak
+name_aliases.json.tmp
+party_accounts.json
+party_accounts.json.bak
+party_accounts.json.tmp
+workbench_history.db*
+exports/
+saved_statements/
+
+# Statements & exports
+*.pdf
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.DAT
+*.dat
+*.bak
+*.tmp
+
+# Built binaries & archives
+*.exe
+*.rar
+*.zip
+*.7z
+dist/
+build/
+*.spec
+
+# Logs, secrets, Python caches
+*.log
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+Thumbs.db

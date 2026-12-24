@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Busy 21 Statement Desk</title>
+  <meta name="description" content="Offline accounting workbench for converting bank statements into Busy 21 Payment, Receipt, and Contra vouchers with bank reconciliation.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="app-sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <span class="sidebar-brand__logo" data-icon="scale" data-icon-size="lg"></span>
+        <div>
+          <div class="sidebar-brand__title">Busy 21 Desk</div>
+          <div class="sidebar-brand__sub">Offline Statement Workbench</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Workspace screens">
+        <button type="button" class="nav-item is-active" data-screen="dashboard">
+          <span data-icon="dashboard"></span>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-screen="setup">
+          <span data-icon="building"></span>
+          <span>Client &amp; Setup</span>
+        </button>
+        <button type="button" class="nav-item" data-screen="import">
+          <span data-icon="upload"></span>
+          <span>Import Statement</span>
+        </button>
+        <button type="button" class="nav-item" data-screen="transactions">
+          <span data-icon="table"></span>
+          <span>Transactions</span>
+          <span class="nav-badge num" id="navPendingBadge" hidden>0</span>
+        </button>
+        <button type="button" class="nav-item" data-screen="reconcile">
+          <span data-icon="scale"></span>
+          <span>Reconciliation</span>
+        </button>
+        <button type="button" class="nav-item" data-screen="export">
+          <span data-icon="export"></span>
+          <span>Voucher Export</span>
+        </button>
+        <button type="button" class="nav-item" data-screen="history">
+          <span data-icon="history"></span>
+          <span>Settings &amp; History</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-context" id="sidebarContextCard">
+          <div class="sidebar-context__label">Active client</div>
+          <div class="sidebar-context__value" id="sidebarCompanyName">Not selected</div>
+          <div class="sidebar-context__sub" id="sidebarBankName">Select company &amp; bank</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <span class="topbar-crumb">Busy 21 Statement Desk</span>
+          <span class="topbar-sep">/</span>
+          <h1 class="topbar-title" id="topbarScreenTitle">Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn--ghost btn--sm" id="themeToggleBtn" aria-label="Toggle color theme">
+            <span data-icon="moon" id="themeIconWrap"></span>
+            <span id="themeToggleLabel">Dark</span>
+          </button>
+          <button type="button" class="btn btn--secondary btn--sm" id="openCompaniesBtn">
+            <span data-icon="building" data-icon-size="sm"></span>
+            <span>Companies &amp; Masters</span>
+          </button>
+          <button type="button" class="btn btn--secondary btn--sm" id="openFormatBtn">
+            <span data-icon="settings" data-icon-size="sm"></span>
+            <span>Busy Format</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="app-content">
+        <div id="globalErrorBanner" class="alert alert--danger" role="alert" hidden>
+          <span data-icon="alert"></span>
+          <p id="globalErrorMessage"></p>
+          <button type="button" class="btn btn--ghost btn--sm" id="dismissErrorBtn">Dismiss</button>
+        </div>
+
+        <div id="globalSuccessBanner" class="alert alert--success" role="status" hidden>
+          <span data-icon="check"></span>
+          <div class="alert__copy">
+            <strong id="globalSuccessTitle">Done</strong>
+            <span id="globalSuccessText"></span>
+          </div>
+          <div class="alert__actions" id="globalSuccessActions"></div>
+        </div>
+
+        <!-- A. DASHBOARD -->
+        <section class="screen" id="screen-dashboard" aria-label="Accounting workbench dashboard">
+          <article class="card">
+            <div class="card__head">
+              <div>
+                <h2>Select Company &amp; Bank</h2>
+                <p class="card__sub">Choose or add a company profile and bank ledger to begin.</p>
+              </div>
+              <button type="button" class="btn btn--secondary btn--sm" id="dashAddCompanyBtn">
+                <span data-icon="plus" data-icon-size="sm"></span>
+                <span>Add / Manage Company</span>
+              </button>
+            </div>
+            <div class="card__body two-col-grid">
+              <div class="field">
+                <label for="dashCompanySelect">Company profile</label>
+                <select id="dashCompanySelect" class="control"></select>
+              </div>
+              <div class="field">
+                <label for="dashBankSelect">Bank ledger</label>
+                <select id="dashBankSelect" class="control"></select>
+              </div>
+            </div>
+            <div class="card__foot">
+              <button type="button" class="btn btn--secondary" data-goto="setup">Voucher &amp; Series Setup</button>
+              <button type="button" class="btn btn--primary" id="dashContinueImportBtn" disabled>
+                <span data-icon="upload" data-icon-size="sm"></span>
+                <span>Import Bank Statement</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card__head">
+              <h2>Recent Exports</h2>
+              <button type="button" class="btn btn--ghost btn--sm" data-goto="history">View all</button>
+            </div>
+            <div class="card__body table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Company</th>
+                    <th>File</th>
+                    <th class="is-num">Exported</th>
+                  </tr>
+                </thead>
+                <tbody id="dashRecentExportsBody">
+                  <tr><td colspan="4" class="muted-cell">No exports recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- B. CLIENT & VOUCHER SETUP -->
+        <section class="screen" id="screen-setup" hidden aria-label="Client and voucher setup">
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h2>Client &amp; Voucher Configuration</h2>
+                <p class="card__sub">Select company, bank ledger, voucher series, and numbering. Save configuration separately anytime.</p>
+              </div>
+              <span class="badge badge--success" id="setupSaveBadge" hidden>Saved</span>
+            </div>
+            <div class="card__body two-col-grid">
+              <div class="form-stack">
+                <h3 class="section-subtitle">Company &amp; Bank</h3>
+                <div class="field">
+                  <label for="companySelect">Company profile</label>
+                  <select id="companySelect" class="control"></select>
+                </div>
+                <div class="field">
+                  <label for="bankSelect">Bank ledger</label>
+                  <select id="bankSelect" class="control"></select>
+                </div>
+                <p class="helper" id="setupMastersSummary">Select a company to view imported Busy masters and rules.</p>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn--secondary btn--sm" id="setupManageCompaniesBtn">Import Busy Masters / Companies</button>
+                  <button type="button" class="btn btn--secondary btn--sm" id="openPartyAccountsBtn">Frequent Accounts</button>
+                  <button type="button" class="btn btn--secondary btn--sm" id="openAliasesBtn">Narration Aliases</button>
+                  <button type="button" class="btn btn--secondary btn--sm" id="setupFormatBtn">Voucher Export Format</button>
+                </div>
+              </div>
+
+              <div class="form-stack">
+                <h3 class="section-subtitle">Series &amp; Voucher Numbering</h3>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="vchSeriesInput">Voucher series</label>
+                    <input id="vchSeriesInput" class="control" type="text" placeholder="Main" autocomplete="off">
+                  </div>
+                  <div class="field field--align-end">
+                    <label class="check">
+                      <input id="useVchNoCheck" type="checkbox" checked>
+                      <span>Assign voucher numbers</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="three-col-grid">
+                  <div class="field">
+                    <label for="lastPayInput">Last Payment no.</label>
+                    <input id="lastPayInput" class="control num" type="text" placeholder="0" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="lastRecInput">Last Receipt no.</label>
+                    <input id="lastRecInput" class="control num" type="text" placeholder="0" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="lastConInput">Last Contra no.</label>
+                    <input id="lastConInput" class="control num" type="text" placeholder="0" autocomplete="off">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="exportModeSelect">Default export mode (Busy imports 1 type at a time)</label>
+                  <select id="exportModeSelect" class="control">
+                    <option value="separate">Separate .xlsx per type (Payment / Receipt / Contra)</option>
+                    <option value="single_type">Selected active tab only</option>
+                    <option value="combined">Combined workbook (3 sheets)</option>
+                  </select>
+                </div>
+                <label class="check">
+                  <input id="saveLastVchCheck" type="checkbox" checked>
+                  <span>Update saved last voucher no. after export</span>
+                </label>
+              </div>
+            </div>
+            <div class="card__foot">
+              <button type="button" class="btn btn--secondary" id="saveConfigBtn">
+                <span data-icon="save" data-icon-size="sm"></span>
+                <span>Save Configuration</span>
+              </button>
+              <button type="button" class="btn btn--primary" data-goto="import">
+                <span>Continue to Import Statement</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- C. BANK STATEMENT IMPORT -->
+        <section class="screen" id="screen-import" hidden aria-label="Bank statement import">
+          <div class="two-col-grid">
+            <article class="card">
+              <div class="card__head">
+                <h2>Upload Bank Statement</h2>
+                <span class="badge badge--neutral">Pdf, Excel, or Csv</span>
+              </div>
+              <div class="card__body form-stack">
+                <label class="file-drop is-locked" for="statementFile" id="fileDropLabel">
+                  <span data-icon="upload" data-icon-size="lg"></span>
+                  <span class="file-drop__title" id="fileNameDisplay">Select company and bank in Setup first</span>
+                  <span class="file-drop__hint">Drag and drop or click to browse. Processed 100% offline.</span>
+                  <input id="statementFile" class="visually-hidden" type="file" accept=".pdf,.xlsx,.xlsm,.csv" disabled>
+                </label>
+
+                <div class="field" id="pdfPasswordField" hidden>
+                  <label for="pdfPasswordInput">Encrypted PDF password</label>
+                  <div class="inline-actions">
+                    <input id="pdfPasswordInput" class="control" type="password" placeholder="Enter PDF password" autocomplete="off">
+                    <button type="button" class="btn btn--primary btn--sm" id="unlockPdfBtn">
+                      <span data-icon="lock" data-icon-size="sm"></span>
+                      <span>Open PDF</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label for="fromDateInput">From date</label>
+                    <input id="fromDateInput" class="control" type="date" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="toDateInput">To date</label>
+                    <input id="toDateInput" class="control" type="date" autocomplete="off">
+                  </div>
+                </div>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn--secondary btn--sm" id="clearDatesBtn">Clear period</button>
+                  <button type="button" class="btn btn--primary btn--sm" id="previewBtn">Reload Statement</button>
+                  <span class="helper" id="fileRangeHelper"></span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__head">
+                <h2>Statement Verification Summary</h2>
+                <span class="badge badge--neutral" id="importVerifyBadge">Awaiting statement</span>
+              </div>
+              <div class="card__body form-stack">
+                <div id="importLoadingNote" class="helper" hidden>Reading statement and verifying running balances…</div>
+                <div class="stat-grid stat-grid--compact">
+                  <div class="mini-stat">
+                    <span class="mini-stat__label">Opening Balance</span>
+                    <strong class="num" id="impOpening">-</strong>
+                  </div>
+                  <div class="mini-stat">
+                    <span class="mini-stat__label">Closing Balance</span>
+                    <strong class="num" id="impClosing">-</strong>
+                  </div>
+                  <div class="mini-stat">
+                    <span class="mini-stat__label">Period Debits</span>
+                    <strong class="num" id="impDebits">-</strong>
+                  </div>
+                  <div class="mini-stat">
+                    <span class="mini-stat__label">Period Credits</span>
+                    <strong class="num" id="impCredits">-</strong>
+                  </div>
+                </div>
+                <p class="helper" id="impBalanceMessage">Upload a statement to verify opening, debit, credit, and closing balances.</p>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn--secondary" id="saveStatementVaultBtn" disabled>
+                    <span data-icon="save" data-icon-size="sm"></span>
+                    <span>Save Soft Copy to Company</span>
+                  </button>
+                  <button type="button" class="btn btn--primary" id="gotoTransactionsBtn" data-goto="transactions" disabled>
+                    <span>Review &amp; Classify Transactions</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card__head">
+              <div>
+                <h2>Saved Statements (Company Soft-Copy Vault)</h2>
+                <p class="card__sub">Soft copies are renamed month-wise automatically. Checks closing-to-opening continuity across statements.</p>
+              </div>
+              <button type="button" class="btn btn--secondary btn--sm" id="checkContinuityBtn">Check Balance Continuity</button>
+            </div>
+            <div class="card__body form-stack">
+              <div id="vaultContinuityBanner" class="alert alert--warning" hidden>
+                <span data-icon="alert"></span>
+                <p id="vaultContinuityText"></p>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Month / Period</th>
+                      <th>Bank Ledger</th>
+                      <th>Saved File</th>
+                      <th>Dates</th>
+                      <th class="is-num">Opening</th>
+                      <th class="is-num">Closing</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="savedStatementsBody">
+                    <tr><td colspan="7" class="muted-cell">No saved statements for this company yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- D/E/F. TRANSACTION PROCESSING & NARRATION INTELLIGENCE & LEDGER MAPPING -->
+        <section class="screen" id="screen-transactions" hidden aria-label="Transaction processing">
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h2>Transaction Processing &amp; Ledger Mapping</h2>
+                <p class="card__sub" id="txnSummaryLine">Tick “Already Entered” on transactions already recorded in Busy so they are excluded from export while keeping closing balance exact.</p>
+              </div>
+              <div class="inline-actions">
+                <button type="button" class="btn btn--primary btn--sm" data-goto="export">Proceed to Voucher Export</button>
+              </div>
+            </div>
+
+            <div class="card__body form-stack">
+              <div class="balance-strip" id="txnBalanceStrip">
+                <div><span>Statement Closing:</span> <strong class="num" id="txnStmtClosing">-</strong></div>
+                <div><span>Excluded (Already Entered):</span> <strong class="num" id="txnExcludedCount">0</strong></div>
+                <div><span>To Export:</span> <strong class="num" id="txnToExportCount">0</strong></div>
+                <div><span>Net Export Effect (Cr-Dr):</span> <strong class="num" id="txnProjectedClosing">-</strong></div>
+              </div>
+
+              <div id="txnMasterWarnBanner" class="alert alert--warning" hidden>
+                <span data-icon="alert"></span>
+                <p id="txnMasterWarnText"></p>
+              </div>
+
+              <div class="toolbar">
+                <div class="search-box">
+                  <span data-icon="search" data-icon-size="sm"></span>
+                  <input id="txnSearchInput" class="control" type="search" placeholder="Search narration, party, ref, or ledger...">
+                </div>
+                <select id="txnFilterSelect" class="control control--compact">
+                  <option value="all">All transactions</option>
+                  <option value="pending">Suspense / Failed</option>
+                  <option value="unmatched">Unmatched Busy Masters</option>
+                  <option value="duplicate">Potential Duplicates</option>
+                  <option value="excluded">Already Entered (Excluded)</option>
+                  <option value="Payment">Payment only</option>
+                  <option value="Receipt">Receipt only</option>
+                  <option value="Contra">Contra only</option>
+                </select>
+                <select id="txnSortSelect" class="control control--compact">
+                  <option value="date_asc">Date (Oldest first)</option>
+                  <option value="date_desc">Date (Newest first)</option>
+                  <option value="amount_desc">Amount (High to low)</option>
+                  <option value="ledger_asc">Ledger (A-Z)</option>
+                </select>
+                <button type="button" class="btn btn--secondary btn--sm" id="bulkMarkEnteredBtn">Mark Filtered as Already Entered</button>
+                <button type="button" class="btn btn--ghost btn--sm" id="bulkClearEnteredBtn">Clear Already Entered</button>
+              </div>
+
+              <div class="table-wrap table-wrap--tall">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th title="Tick if already recorded in Busy">Entered</th>
+                      <th>Date</th>
+                      <th>Original &amp; Cleaned Narration</th>
+                      <th class="is-num">Debit</th>
+                      <th class="is-num">Credit</th>
+                      <th>Suggested Busy Ledger (ACC_NAME)</th>
+                      <th>Type &amp; Ref</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="txnTableBody">
+                    <tr><td colspan="9" class="muted-cell">Import a bank statement to process transactions.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- G. SMART BANK RECONCILIATION -->
+        <section class="screen" id="screen-reconcile" hidden aria-label="Smart bank reconciliation">
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h2>Smart Bank Reconciliation</h2>
+                <p class="card__sub">Compare your loaded bank statement against a Busy bank ledger export (.xlsx or .csv).</p>
+              </div>
+              <div class="inline-actions">
+                <button type="button" class="btn btn--secondary btn--sm" id="exportReconBtn" disabled>
+                  <span data-icon="export" data-icon-size="sm"></span>
+                  <span>Export Reconciliation Excel</span>
+                </button>
+              </div>
+            </div>
+            <div class="card__body form-stack">
+              <div class="masters-box form-stack">
+                <div class="toolbar">
+                  <strong>1. Select Saved Statements to Reconcile (or use currently loaded statement)</strong>
+                  <button type="button" class="btn btn--ghost btn--sm" id="reconSelectAllBtn">Select All Saved</button>
+                </div>
+                <div id="reconSavedChecks" class="inline-actions"></div>
+              </div>
+
+              <div class="toolbar">
+                <label class="btn btn--secondary btn--sm">
+                  <span data-icon="upload" data-icon-size="sm"></span>
+                  <span id="reconLedgerFileLabel">2. Upload Busy Bank Ledger (.xlsx / .csv)</span>
+                  <input id="reconLedgerFile" class="visually-hidden" type="file" accept=".xlsx,.xlsm,.csv">
+                </label>
+                <div class="inline-actions">
+                  <label for="reconToleranceInput">Date tolerance (days)</label>
+                  <input id="reconToleranceInput" class="control control--xs num" type="number" min="0" max="15" value="3">
+                </div>
+                <select id="reconOrientationSelect" class="control control--compact" aria-label="Ledger orientation">
+                  <option value="opposite">Opposite Dr/Cr (Busy Bank Book)</option>
+                  <option value="same">Same Side (Mirror Report)</option>
+                  <option value="auto">Auto Detect Orientation</option>
+                </select>
+                <button type="button" class="btn btn--primary btn--sm" id="runReconcileBtn">Run Date &amp; Balance Matching</button>
+              </div>
+
+              <div id="reconContinuityBanner" class="alert alert--warning" hidden>
+                <span data-icon="alert"></span>
+                <p id="reconContinuityText"></p>
+              </div>
+
+              <div class="balance-strip" id="reconPeriodStrip" hidden>
+                <div><span>Auto-Matched Period:</span> <strong class="num" id="reconCoveredPeriod">-</strong></div>
+                <div><span>Busy Entries in Period:</span> <strong class="num" id="reconBusyInPeriod">-</strong></div>
+                <div><span>Bank Dr / Cr:</span> <strong class="num" id="reconBankDrCr">-</strong></div>
+                <div><span>Busy Dr / Cr:</span> <strong class="num" id="reconBusyDrCr">-</strong></div>
+              </div>
+
+              <div class="stat-grid stat-grid--compact" id="reconSummaryGrid" hidden>
+                <div class="mini-stat">
+                  <span class="mini-stat__label">Exact Matches</span>
+                  <strong class="num" id="reconExactCount">0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat__label">Probable Matches</span>
+                  <strong class="num" id="reconProbableCount">0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat__label">Unmatched Bank</span>
+                  <strong class="num" id="reconUnmatchedBankCount">0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat__label">Unmatched Busy</span>
+                  <strong class="num" id="reconUnmatchedBusyCount">0</strong>
+                </div>
+              </div>
+
+              <div class="tab-bar" id="reconTabs">
+                <button type="button" class="tab-btn is-active" data-recon-tab="exact">Matched</button>
+                <button type="button" class="tab-btn" data-recon-tab="probable">Probable</button>
+                <button type="button" class="tab-btn" data-recon-tab="unmatched_bank">Unmatched Bank</button>
+                <button type="button" class="tab-btn" data-recon-tab="unmatched_busy">Unmatched Busy</button>
+                <button type="button" class="btn btn--secondary btn--sm" id="manualPairBtn" hidden>Pair Selected Bank + Busy</button>
+              </div>
+
+              <div class="table-wrap table-wrap--tall">
+                <table class="data-table">
+                  <thead id="reconTableHead"></thead>
+                  <tbody id="reconTableBody">
+                    <tr><td class="muted-cell">Load a bank statement and upload a Busy ledger export to run reconciliation.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- H. VOUCHER PREVIEW & EXPORT -->
+        <section class="screen" id="screen-export" hidden aria-label="Voucher preview and export">
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h2>Busy 21 Voucher Preview &amp; Export</h2>
+                <p class="card__sub" id="exportSubLine">Exact two-row Busy 21 format (DD-MM-YYYY). Excluded “Already Entered” entries are omitted.</p>
+              </div>
+              <div class="inline-actions">
+                <label class="check">
+                  <input id="confirmFormatCheck" type="checkbox" checked>
+                  <span>Confirm A-G format before export</span>
+                </label>
+                <button type="button" class="btn btn--primary" id="exportBtn">
+                  <span data-icon="export" data-icon-size="sm"></span>
+                  <span id="exportBtnLabel">Export Busy Excel (.xlsx)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="card__body form-stack">
+              <div class="balance-strip">
+                <div><span>Opening:</span> <strong class="num" id="statOpening">-</strong></div>
+                <div><span>Statement Closing:</span> <strong class="num" id="statClosing">-</strong></div>
+                <div><span>Excluded:</span> <strong class="num" id="statExcluded">0</strong></div>
+                <div><span>Net Effect / Exp. Closing:</span> <strong class="num" id="statProjectedClosing">-</strong></div>
+                <div><span>Failed / Suspense:</span> <strong class="num" id="statFlags">0 / 0</strong></div>
+                <div class="inline-actions">
+                  <label for="busyBeforeInput">Busy Bal Before:</label>
+                  <input id="busyBeforeInput" class="control control--xs num" type="number" step="0.01" placeholder="Optional">
+                </div>
+              </div>
+
+              <div id="balanceWarnBanner" class="alert alert--warning" role="status" hidden>
+                <span data-icon="alert"></span>
+                <div class="form-stack">
+                  <p id="balanceWarnMessage"></p>
+                  <label class="check">
+                    <input id="ackBalanceWarnCheck" type="checkbox">
+                    <span>I have verified these statement anomalies and want to allow export</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="masterMismatchBanner" class="alert alert--warning" role="status" hidden>
+                <span data-icon="alert"></span>
+                <p id="masterMismatchMessage"></p>
+              </div>
+
+              <div class="tab-bar">
+                <button type="button" class="tab-btn is-active" data-sheet="Payment">
+                  Payment <span class="badge badge--neutral num" id="countPayment">0</span>
+                </button>
+                <button type="button" class="tab-btn" data-sheet="Receipt">
+                  Receipt <span class="badge badge--neutral num" id="countReceipt">0</span>
+                </button>
+                <button type="button" class="tab-btn" data-sheet="Contra">
+                  Contra <span class="badge badge--neutral num" id="countContra">0</span>
+                </button>
+                <span class="helper" id="sheetRowNote"></span>
+              </div>
+
+              <div class="table-wrap table-wrap--tall">
+                <table class="data-table">
+                  <thead>
+                    <tr id="previewTableHead"></tr>
+                  </thead>
+                  <tbody id="previewTableBody">
+                    <tr><td class="muted-cell">Import a statement to preview Busy 21 voucher rows.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- I. SETTINGS & EXPORT HISTORY -->
+        <section class="screen" id="screen-history" hidden aria-label="Settings and export history">
+          <div class="two-col-grid">
+            <article class="card">
+              <div class="card__head">
+                <h2>Export History</h2>
+                <button type="button" class="btn btn--secondary btn--sm" id="openExportsFolderBtn">
+                  <span data-icon="folder" data-icon-size="sm"></span>
+                  <span>Open Exports Folder</span>
+                </button>
+              </div>
+              <div class="card__body table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Company</th>
+                      <th>Source</th>
+                      <th class="is-num">Exported</th>
+                      <th class="is-num">Excluded</th>
+                      <th>Files</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyExportsBody">
+                    <tr><td colspan="6" class="muted-cell">No exports recorded yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__head">
+                <h2>Settings Backup &amp; Preferences</h2>
+              </div>
+              <div class="card__body form-stack">
+                <p class="helper">Export a JSON backup of all company profiles, Busy masters, frequent account rules, and narration aliases.</p>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn--secondary btn--sm" id="downloadBackupBtn">Download Config Backup (.json)</button>
+                  <button type="button" class="btn btn--secondary btn--sm" id="histManageCompaniesBtn">Manage Companies</button>
+                  <button type="button" class="btn btn--secondary btn--sm" id="histFormatBtn">Busy Columns</button>
+                </div>
+                <h3 class="section-subtitle">Activity Log</h3>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Action</th>
+                        <th>Company</th>
+                        <th>Details</th>
+                      </tr>
+                    </thead>
+                    <tbody id="historyActivityBody">
+                      <tr><td colspan="4" class="muted-cell">No activity recorded yet.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Transaction Detail Drawer / Modal -->
+  <dialog id="txnDetailDialog" class="modal" aria-labelledby="txnDetailTitle">
+    <div class="modal__head">
+      <h2 id="txnDetailTitle">Transaction Details</h2>
+      <button type="button" class="btn btn--secondary btn--sm" id="closeTxnDetailBtn">Close</button>
+    </div>
+    <div class="modal__body form-stack" id="txnDetailBody"></div>
+  </dialog>
+
+  <!-- Company & Masters Modal -->
+  <dialog id="companyDialog" class="modal" aria-labelledby="companyDialogTitle">
+    <div class="modal__head">
+      <h2 id="companyDialogTitle">Manage companies and Busy masters</h2>
+      <button type="button" class="btn btn--secondary btn--sm" id="closeCompanyModalBtn">Close</button>
+    </div>
+    <div class="modal__body">
+      <div class="toolbar">
+        <select id="modalCompanySelect" class="control"></select>
+        <button type="button" class="btn btn--secondary btn--sm" id="newCompanyBtn">Add new company</button>
+        <button type="button" class="btn btn--danger btn--sm" id="deleteCompanyBtn">Delete company</button>
+      </div>
+
+      <form id="companyForm" class="form-stack">
+        <div class="field-row">
+          <div class="field">
+            <label for="cmpNameInput">Company name</label>
+            <input id="cmpNameInput" class="control" type="text" required>
+          </div>
+          <div class="field">
+            <label for="cmpSeriesInput">Default Vch series</label>
+            <input id="cmpSeriesInput" class="control" type="text" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cmpBanksInput">Bank ledgers (one per line, exact Busy name)</label>
+          <textarea id="cmpBanksInput" class="control" rows="3" required></textarea>
+        </div>
+        <div class="three-col-grid">
+          <div class="field">
+            <label for="cmpSuspenseInput">Suspense ledger</label>
+            <input id="cmpSuspenseInput" class="control" type="text" required>
+          </div>
+          <div class="field">
+            <label for="cmpCashInput">Cash ledger</label>
+            <input id="cmpCashInput" class="control" type="text" required>
+          </div>
+          <div class="field">
+            <label for="cmpFailedInput">Failed transactions ledger</label>
+            <input id="cmpFailedInput" class="control" type="text" required>
+          </div>
+        </div>
+        <div class="three-col-grid">
+          <div class="field">
+            <label for="cmpChargesInput">Bank charges ledger</label>
+            <input id="cmpChargesInput" class="control" type="text" required>
+          </div>
+          <div class="field">
+            <label for="cmpInterestInput">Bank interest ledger</label>
+            <input id="cmpInterestInput" class="control" type="text" required>
+          </div>
+          <div class="field">
+            <label for="cmpCashBackInput">Cashback ledger</label>
+            <input id="cmpCashBackInput" class="control" type="text" required>
+          </div>
+        </div>
+        <div class="field-row">
+          <label class="check">
+            <input id="cmpUseVchCheck" type="checkbox" checked>
+            <span>Assign voucher numbers</span>
+          </label>
+          <label class="check">
+            <input id="cmpEnableGstCheck" type="checkbox">
+            <span>Enable GST_NATURE</span>
+          </label>
+          <label class="check">
+            <input id="cmpEnableMcCheck" type="checkbox">
+            <span>Enable Multi-Currency</span>
+          </label>
+        </div>
+        <div class="three-col-grid">
+          <div class="field">
+            <label for="cmpLastPayInput">Last Payment no.</label>
+            <input id="cmpLastPayInput" class="control num" type="text">
+          </div>
+          <div class="field">
+            <label for="cmpLastRecInput">Last Receipt no.</label>
+            <input id="cmpLastRecInput" class="control num" type="text">
+          </div>
+          <div class="field">
+            <label for="cmpLastConInput">Last Contra no.</label>
+            <input id="cmpLastConInput" class="control num" type="text">
+          </div>
+        </div>
+        <div class="three-col-grid">
+          <div class="field">
+            <label for="cmpGstNatureInput">Default GST_NATURE</label>
+            <input id="cmpGstNatureInput" class="control" type="text">
+          </div>
+          <div class="field">
+            <label for="cmpCurrencyInput">Currency</label>
+            <input id="cmpCurrencyInput" class="control" type="text">
+          </div>
+          <div class="field">
+            <label for="cmpConvRateInput">Conversion rate</label>
+            <input id="cmpConvRateInput" class="control num" type="number" step="0.0001">
+          </div>
+        </div>
+        <div class="masters-box">
+          <div class="inline-actions">
+            <strong id="cmpMastersCount">0 Busy Account Masters imported</strong>
+            <input id="importMastersFile" class="control" type="file" accept=".xlsx,.xlsm,.csv">
+            <button type="button" class="btn btn--secondary btn--sm" id="importMastersBtn">Import Masters</button>
+          </div>
+        </div>
+        <div class="modal__foot">
+          <button type="submit" class="btn btn--primary">Save company profile</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Busy Format Modal -->
+  <dialog id="formatDialog" class="modal" aria-labelledby="formatDialogTitle">
+    <div class="modal__head">
+      <div>
+        <h2 id="formatDialogTitle">Busy 21 Excel columns (A-M)</h2>
+        <p class="helper" id="formatCompanyNote"></p>
+      </div>
+      <button type="button" class="btn btn--secondary btn--sm" id="closeFormatModalBtn">Close</button>
+    </div>
+    <div class="modal__body form-stack">
+      <div class="field-row">
+        <div class="field">
+          <label for="fmtDateSelect">Date format</label>
+          <select id="fmtDateSelect" class="control">
+            <option value="%d-%m-%Y">DD-MM-YYYY (Busy standard)</option>
+            <option value="%d/%m/%Y">DD/MM/YYYY</option>
+            <option value="%Y-%m-%d">YYYY-MM-DD</option>
+          </select>
+        </div>
+        <div class="field field--align-end">
+          <label class="check">
+            <input id="fmtHeaderCheck" type="checkbox">
+            <span>Include header row 1</span>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Col</th>
+              <th>Use</th>
+              <th>Busy Header</th>
+              <th>Source</th>
+              <th>Default</th>
+              <th>Move</th>
+            </tr>
+          </thead>
+          <tbody id="formatColumnsBody"></tbody>
+        </table>
+      </div>
+      <div class="modal__foot modal__foot--split">
+        <button type="button" class="btn btn--secondary" id="resetFormatBtn">Reset A-G</button>
+        <button type="button" class="btn btn--primary" id="saveFormatBtn">Save format</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Frequent Accounts / Mapping Rules Modal -->
+  <dialog id="partyAccountsDialog" class="modal" aria-labelledby="partyAccountsDialogTitle">
+    <div class="modal__head">
+      <h2 id="partyAccountsDialogTitle">Mapping Rules &amp; Frequent Accounts</h2>
+      <button type="button" class="btn btn--secondary btn--sm" id="closePartyAccountsModalBtn">Close</button>
+    </div>
+    <div class="modal__body form-stack">
+      <div class="toolbar">
+        <p class="helper" id="partyAccountsCompanyNote"></p>
+        <input id="paSearchInput" class="control control--compact" type="search" placeholder="Filter rules or ledgers…">
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>On</th>
+              <th>Type</th>
+              <th>Keyword / Pattern</th>
+              <th>Exclude</th>
+              <th>Busy Account Name</th>
+              <th>Category</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="partyAccountsRowsBody"></tbody>
+        </table>
+      </div>
+      <div class="modal__foot modal__foot--split">
+        <button type="button" class="btn btn--secondary" id="addPartyAccountRowBtn">Add mapping rule</button>
+        <button type="button" class="btn btn--primary" id="savePartyAccountsBtn">Save rules</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Save Mapping Prompt Modal -->
+  <dialog id="saveMappingDialog" class="modal" aria-labelledby="saveMappingTitle">
+    <div class="modal__head">
+      <h2 id="saveMappingTitle">Save Mapping for Future Transactions?</h2>
+      <button type="button" class="btn btn--secondary btn--sm" id="closeSaveMappingBtn">Cancel</button>
+    </div>
+    <div class="modal__body form-stack">
+      <p class="helper" id="saveMappingSummary"></p>
+      <div class="field">
+        <label for="saveMappingTypeSelect">Rule type</label>
+        <select id="saveMappingTypeSelect" class="control">
+          <option value="party">Save party-based rule</option>
+          <option value="keyword">Save keyword-based rule</option>
+          <option value="exact_narration">Save exact narration rule</option>
+          <option value="history_only">Approve for history only (do not save rule)</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="saveMappingKeywordInput">Keyword / Pattern</label>
+          <input id="saveMappingKeywordInput" class="control" type="text">
+        </div>
+        <div class="field">
+          <label for="saveMappingExcludeInput">Exclude keyword (optional)</label>
+          <input id="saveMappingExcludeInput" class="control" type="text" placeholder="e.g. REVERSAL">
+        </div>
+      </div>
+      <div class="field">
+        <label for="saveMappingLedgerInput">Busy Ledger (ACC_NAME)</label>
+        <input id="saveMappingLedgerInput" class="control" list="companyMastersDatalist" type="text">
+      </div>
+      <div class="modal__foot modal__foot--split">
+        <button type="button" class="btn btn--ghost" id="skipSaveMappingBtn">Do not save</button>
+        <button type="button" class="btn btn--primary" id="confirmSaveMappingBtn">Save &amp; Apply</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Narration Aliases Modal -->
+  <dialog id="aliasesDialog" class="modal" aria-labelledby="aliasesDialogTitle">
+    <div class="modal__head">
+      <h2 id="aliasesDialogTitle">Narration party aliases</h2>
+      <button type="button" class="btn btn--secondary btn--sm" id="closeAliasesModalBtn">Close</button>
+    </div>
+    <div class="modal__body form-stack">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Keyword</th>
+              <th>Cleaned Party Name</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="aliasesRowsBody"></tbody>
+        </table>
+      </div>
+      <div class="modal__foot modal__foot--split">
+        <button type="button" class="btn btn--secondary" id="addAliasRowBtn">Add alias</button>
+        <button type="button" class="btn btn--primary" id="saveAliasesBtn">Save aliases</button>
+      </div>
+    </div>
+  </dialog>
+
+  <datalist id="companyMastersDatalist"></datalist>
+  <script src="./icons.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
